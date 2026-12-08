@@ -1,0 +1,18 @@
+# Allow only files required for the application build
+**
+!pom.xml
+!mvnw
+!.mvn/
+!.mvn/**
+!src/
+!src/**
+
+# Never include local credentials or configuration
+**/db.properties
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/*.sql
