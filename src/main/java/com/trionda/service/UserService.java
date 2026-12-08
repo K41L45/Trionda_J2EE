@@ -1,5 +1,7 @@
 package com.trionda.service;
 
+import com.trionda.util.PasswordHasher;
+
 import com.trionda.dao.UserDAO;
 import com.trionda.dao.UserDAOImpl;
 import com.trionda.model.User;
@@ -36,7 +38,7 @@ public class UserService {
             User user = new User();
             user.setUsername(username);
             user.setEmail(email);
-            user.setPassword(password);
+            user.setPassword(PasswordHasher.hash(password));
             user.setRole("CUSTOMER");
 
             userDAO.insert(user);
@@ -64,7 +66,7 @@ public class UserService {
 
             User user = userOpt.get();
 
-            if (!user.getPassword().equals(password)) {
+            if (!PasswordHasher.verify(password, user.getPassword())) {
                 throw new ServiceException("Incorrect email or password.");
             }
 

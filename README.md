@@ -62,55 +62,48 @@ This project applies the following patterns to reflect J2EE best practices:
 - **Observer Pattern** for events such as audit logs and sold-out handling
 - **Filter Pattern** for route-based authorization via `AuthFilter`
 
-## Database Configuration
+## Run locally on Windows
 
-The application uses a MySQL database with configuration in `src/main/resources/db.properties`.
+Trionda targets Java 17. The portfolio build was tested on Windows with JDK 21, the included Maven Wrapper (Maven 3.8.5), Apache Tomcat 10.1.52, and MariaDB 10.4.32. Run the following steps from the repository root.
 
-Default configuration:
+### 1. Create the demo database
 
-```properties
-db.url=jdbc:mysql://localhost:3306/trionda_db?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-db.username=root
-db.password=
-db.driver=com.mysql.cj.jdbc.Driver
+Open a MariaDB client using an account that can create a database. Choose a fresh database name for this demo. The example below uses `trionda_demo`.
+
+```sql
+CREATE DATABASE trionda_demo CHARACTER SET utf8mb4;
+USE trionda_demo;
+SOURCE database/schema.sql;
+SOURCE database/seed.sql;
 ```
 
-### Database Setup
+Start the client from the repository root so `SOURCE` can find both files. The seed creates two fictional fixtures, each with `REGULAR` and `VIP` ticket categories. Customer registration creates the first customer account. The seed contains no user accounts or booking records.
 
-1. Create a MySQL database named `trionda_db`.
-2. Update the username and password in `src/main/resources/db.properties` if needed.
-3. Import or create the required tables used by the DAO layer.
+### 2. Build the WAR
 
-## Running the Application
+Point `JAVA_HOME` to your JDK installation and run the wrapper in PowerShell:
 
-### Prerequisites
-
-- JDK 17+
-- Maven 3.9+
-- MySQL 8+
-- Apache Tomcat 10.1+
-
-### Build the project
-
-```bash
-./mvnw clean package
+```powershell
+.\mvnw.cmd package
 ```
 
-The compiled WAR file will be generated at:
+The output is `target/trionda.war`. For a deployable build, use a clean checkout and supply the database configuration to Tomcat at runtime. Maven can package a local `src/main/resources/db.properties` if one exists in the working directory.
 
-```bash
-target/trionda.war
-```
+### 3. Configure and start Tomcat
 
-### Deploy to Tomcat
+Provide all three environment variables to the Tomcat process:
 
-1. Copy `target/trionda.war` to the Tomcat `webapps` directory.
-2. Start Tomcat.
-3. Open the app in a browser:
+| Variable | Value |
+|---|---|
+| `TRIONDA_DB_URL` | JDBC URL for your demo database, for example `jdbc:mysql://127.0.0.1:3306/trionda_demo` |
+| `TRIONDA_DB_USERNAME` | Application database user with access to the demo schema |
+| `TRIONDA_DB_PASSWORD` | Password for that database user |
 
-```text
-http://localhost:8080/trionda
-```
+Use the port of your own database instance. For local development, you can alternatively copy `src/main/resources/db.properties.example` to `src/main/resources/db.properties` and fill in your local values. The local configuration file is ignored by Git.
+
+Copy `target/trionda.war` into the `webapps` directory of your Tomcat instance and start Tomcat with the environment above. With the default HTTP port, open `http://localhost:8080/trionda/register`, create a demo customer, and log in. The customer match list should show the two seeded fixtures.
+
+New accounts use Argon2id password hashing. Accounts from the original course project that contain plaintext passwords require a reset or migration before they can authenticate with this version.
 
 ## Important URLs
 

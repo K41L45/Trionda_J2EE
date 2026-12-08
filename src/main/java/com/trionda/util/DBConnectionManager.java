@@ -23,7 +23,7 @@ public class DBConnectionManager {
     // static field — hidup selama aplikasi berjalan
     private static DBConnectionManager instance;
 
-    // Kredensial database, dibaca dari db.properties
+    // Konfigurasi koneksi database
     private String url;
     private String username;
     private String password;
@@ -46,41 +46,52 @@ public class DBConnectionManager {
     }
 
     // -------------------------------------------------------
-    // Baca kredensial dari db.properties di classpath
+    // Baca konfigurasi dari environment atau db.properties lokal
     // -------------------------------------------------------
     private void loadProperties() {
-        Properties props = new Properties();
-        try (InputStream input = getClass()
-                .getClassLoader()
-                .getResourceAsStream("db.properties")) {
+        String envUrl = System.getenv("TRIONDA_DB_URL");
+        String envUsername = System.getenv("TRIONDA_DB_USERNAME");
+        String envPassword = System.getenv("TRIONDA_DB_PASSWORD");
 
-            if (input == null) {
-                throw new RuntimeException(
-                        "db.properties tidak ditemukan di resources/"
-                );
+        if (envUrl != null || envUsername != null || envPassword != null) {
+            if (envUrl == null || envUrl.isBlank()
+                    || envUsername == null || envUsername.isBlank()
+                    || envPassword == null) {
+                throw new IllegalStateException(
+                        "Set TRIONDA_DB_URL, TRIONDA_DB_USERNAME, and TRIONDA_DB_PASSWORD together.");
             }
-            props.load(input);
+            url = envUrl;
+            username = envUsername;
+            password = envPassword;
+            driver = "com.mysql.cj.jdbc.Driver";
+        } else {
+            Properties props = new Properties();
+            try (InputStream input = getClass().getClassLoader().getResourceAsStream("db.properties")) {
+                if (input == null) {
+                    throw new IllegalStateException(
+                            "Set the TRIONDA_DB environment variables or provide a local db.properties.");
+                }
+                props.load(input);
+            } catch (IOException e) {
+                throw new IllegalStateException("Could not read db.properties.", e);
+            }
 
-            this.url      = props.getProperty("db.url");
-            this.username = props.getProperty("db.username");
-            this.password = props.getProperty("db.password");
-            this.driver   = props.getProperty("db.driver");
+            url = props.getProperty("db.url");
+            username = props.getProperty("db.username");
+            password = props.getProperty("db.password");
+            driver = props.getProperty("db.driver");
+        }
 
-            // Load JDBC driver class ke memori JVM
-            Class.forName(this.driver);
-
-        } catch (IOException e) {
-            throw new RuntimeException("Gagal membaca db.properties: "
-                    + e.getMessage(), e);
+        try {
+            Class.forName(driver);
         } catch (ClassNotFoundException e) {
-            throw new RuntimeException("JDBC Driver tidak ditemukan: "
-                    + e.getMessage(), e);
+            throw new IllegalStateException("JDBC driver not found.", e);
         }
     }
 
     // -------------------------------------------------------
     // getConnection() — dipanggil oleh setiap DAO
-    // Membuat koneksi baru dari pool tiap kali dipanggil
+    // Membuka koneksi JDBC baru tiap kali dipanggil
     // -------------------------------------------------------
     public Connection getConnection() throws SQLException {
         return DriverManager.getConnection(url, username, password);
