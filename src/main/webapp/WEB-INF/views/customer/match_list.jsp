@@ -111,7 +111,7 @@
                 <div class="hero-sep-dot"></div>
                 <div class="hero-sep-line"></div>
             </div>
-            <div class="hero-eyebrow">Official Ticket Booking Simulation</div>
+            <div class="hero-eyebrow">Academic Ticket Booking Simulation</div>
             <div class="hero-sub">Group Stage Matches — Book your seat at the world's biggest stage</div>
             <div class="host-bar">
                 <div class="host-item"><img src="https://flagcdn.com/w40/us.png" class="host-flag" alt="USA"><span>USA</span></div>
